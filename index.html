@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pull & Rescue: Gait Quiz</title>
+<meta name="claude:search" content="A pin-pulling rescue puzzle game mixed with a timed biomechanics and gait quiz. Teams take turns pulling pins to save a character and answer 20-second questions for points, ending with a ranking.">
+<style>
+:root{--bg:#eef4ff;--fg:#17223b;--card:#fff;--ac:#5b4bdb;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121626;--fg:#eef;--card:#1f2540;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121626;--fg:#eef;--card:#1f2540;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;text-align:center}
+main{max-width:440px;margin:auto;padding:14px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:10px 0}
+button,input,select{font:inherit;border-radius:12px;border:2px solid var(--ac);padding:10px;margin:4px 0;width:100%;background:var(--card);color:var(--fg);box-sizing:border-box}
+.go{background:var(--ac);color:#fff}
+.room{min-height:70px;font-size:42px;display:flex;align-items:center;justify-content:center;gap:12px;transition:.4s}
+.pin{direction:ltr;height:40px;padding:0;border:0;background:linear-gradient(#ffd95a,#c8901a);color:#3a2800;border-radius:30px}
+.gone{transform:translateX(120%);opacity:0;pointer-events:none;transition:.4s}
+#hero{border:4px solid #8a6a45;border-top:0;border-radius:0 0 22px 22px;min-height:90px}
+#q{position:fixed;inset:0;background:#000b;display:none;overflow:auto;padding:14px}
+#q .card{max-width:420px;margin:30px auto}
+.ok{background:#1f9d55!important;color:#fff}.no{background:#d64545!important;color:#fff}
+#t{font-size:30px;font-weight:700}
+</style></head><body><main id="m"></main><div id="q"></div>
+<script>
+const E=`What does gait analysis study?|Human walking|Human sleeping|Human digestion|Human speech
+Which phase starts with heel contact and ends with toe-off?|Stance|Swing|Flight|Sway
+Stance phase is about what % of the gait cycle?|62%|38%|50%|75%
+Swing phase is about what % of the gait cycle?|38%|62%|25%|50%
+The most frequently used gait is|Walking|Swimming|Hopping|Skipping
+A stride is synonymous with|A gait cycle|A single step|A swing phase|A jump
+Swing phase begins with|Toe-off|Heel contact|Mid stance|Loading response
+The gait cycle (0%) usually starts with|Initial contact|Toe-off|Mid swing|Terminal stance
+Occupational biomechanics focuses on|A safer environment for workers|Child development only|Court evidence only|Sports rules
+Which area analyzes evidence in legal situations?|Forensic biomechanics|Exercise biomechanics|Developmental biomechanics|Rehabilitative biomechanics
+Canes and crutches are examples from|Rehabilitative biomechanics|Forensic biomechanics|Developmental biomechanics|Occupational law
+Mobility is the ability to|Move one’s body through space|Stay completely still|Digest food|Remember events
+Ipsilateral means|Same side|Opposite side|Front side|Upper side
+Contralateral means|Opposite side|Same side|Back side|Lower side
+CP in this chapter stands for|Cerebral Palsy|Center of Power|Chronic Pain|Cardiac Pressure
+Plyometrics is an example from|Exercise biomechanics|Forensic biomechanics|Occupational biomechanics|Developmental biomechanics
+When one limb is in swing, the other is in|Stance|Swing|Flight|Rest`;
+const M=`What was recognized as the sixth vital sign?|Walking speed|Step length|Body weight|Grip strength
+Which association recognized walking speed as a vital sign?|American Physical Therapy Association|World Bank|American Dental Association|Red Cross
+Developmental biomechanics evaluates movement across|The human life span|Athletes only|Surgeons only|Injured people only
+Which device prevents injury in older adults?|Ankle exoskeleton|Stethoscope|Thermometer|Microscope
+Goniometers and dynamometers help assess|Effectiveness of assistive devices|Blood sugar|Hearing|Vision
+How many main tasks does walking gait have?|Five|Three|Seven|Nine
+How many functional phases are in stance?|Five|Three|Two|Eight
+How many functional phases are in swing?|Three|Five|Two|Four
+Contralateral initial contact occurs at|50% of the cycle|0%|62%|87%
+Gait cycle (stride) equals|Right step + left step|Two right steps|Stance only|Swing only
+Head, arms and trunk make up about ... of body weight|75%|25%|50%|90%
+Which is a prerequisite of normal gait?|Proprioception|Taste|Smell|Hearing
+Quantitative analysis is|Numerical and needs instruments|Nonnumeric|Based on words like good or bad|Done without measurements
+Qualitative analysis|Requires no instrumentation|Uses force platforms always|Gives exact numbers|Measures 11 kg
+Self-report mobility items often include|Transfers and stair climbing|Blood tests|X-rays|EMG signals
+Which is one of the three sensory inputs for walking?|Vestibular|Gustatory|Olfactory|Auditory
+Walking should be efficient mainly to|Minimize fatigue|Increase falls|Raise energy use|Reduce balance`;
+const H=`The trunk alone contributes about ... of body weight|50%|25%|75%|10%
+Head and arms contribute about ... of body weight|25%|50%|75%|5%
+Loading response covers which part of the cycle?|2–12%|0–2%|12–31%|31–50%
+Mid stance covers|12–31%|2–12%|31–50%|50–62%
+Terminal stance covers|31–50%|12–31%|50–62%|62–75%
+Pre-swing covers|50–62%|62–75%|31–50%|87–100%
+Initial swing covers|62–75%|50–62%|75–87%|87–100%
+Mid swing covers|75–87%|62–75%|87–100%|50–62%
+Terminal swing covers|87–100%|75–87%|62–75%|0–2%
+Initial contact covers|0–2%|2–12%|12–31%|87–100%
+Which task belongs to weight acceptance?|Loading response|Mid swing|Terminal stance|Initial swing
+Which phase belongs to limb advancement?|Pre-swing|Mid stance|Loading response|Initial contact
+Which is a main task of walking gait?|Absorbing mechanical energy|Increasing body weight|Stopping all joint motion|Removing ground contact
+Safe ground clearance requires control of the|Foot trajectory|Neck rotation|Finger grip|Jaw motion
+Gait analysis results can|Alter surgical recommendations|Replace all treatment|Diagnose eye disease|Stop rehabilitation
+Which surgeons' data did biomechanists measure in robotic surgery?|Upper-limb ROM and muscle activation|Heart rate only|Foot pressure only|Vision only`;
+const parse=s=>s.split('\n').map(l=>l.split('|'));
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const HZ=[['🔥','💧'],['🐍','🪨'],['🦂','🪨'],['🐊','🧊']];
+const $=s=>document.querySelector(s),m=$('#m');
+let teams,qs,turn,timer,lv;
+let online=false,room=null;
+const list=()=>online&&room?room.peers().map(p=>p.presence).filter(p=>p&&p.n).map(p=>({n:String(p.n),p:+p.p||0,c:+p.c||0,a:+p.a||0})):teams;
+const sync=()=>{if(online&&room){const t=teams[0];room.presence({n:t.n,p:t.p,c:t.c,a:t.a}).catch(()=>{})}board()};
+function board(){const b=$('#board');if(!b)return;const l=list();b.textContent=`👥 Teams: ${l.length} | `+[...l].sort((x,y)=>y.p-x.p).map(t=>`${t.n}: ${t.p}`).join(' · ')}
+(async()=>{try{room=await window.claude?.use('room');room?.onPeers(()=>{board();if($('#r'))ranks()})}catch(e){}})();
+function setup(){online=false;if(room)room.presence({n:null}).catch(()=>{});m.innerHTML=`<h1>📌 Pull & Rescue</h1><div class="card"><h3>👥 Teams</h3><p>Type your team names (up to 6)</p><div id="ns"><input value="Team 1" maxlength="20"><input value="Team 2" maxlength="20"></div><button id="add" class="go">➕ Create Team</button><button id="del">✕ Remove last team</button><select id="n"><option value="10">Quick game: 10 questions</option><option value="20" selected>20 questions</option><option value="50">Full challenge: 50 questions</option></select><button class="go" id="s">Start on one device ▶</button><button id="on">🌐 Online (first team name = my team)</button></div>`;
+$('#add').onclick=()=>{const c=$('#ns').children.length;if(c<6){const i=document.createElement('input');i.maxLength=20;i.value='Team '+(c+1);$('#ns').append(i)}};
+$('#del').onclick=()=>{const k=$('#ns').children;if(k.length>1)k[k.length-1].remove()};
+$('#on').onclick=()=>{if(!room){el('p','Online mode isn’t available from this link. Play on one device.',$('#m'));return}online=true;$('#s').onclick()};
+$('#s').onclick=()=>{teams=[...$('#ns').children].map((i,k)=>({n:i.value.trim()||'Team '+(k+1),p:0,c:0,a:0}));if(online)teams=teams.slice(0,1);const v=+$("#n").value,n=v-v%teams.length,all=[E,M,H].map(parse);
+const a=Math.round(n*.34),b=Math.round(n*.33);qs=[a,b,n-a-b].flatMap((c,i)=>(online?all[i]:mix(all[i])).slice(0,c).map(q=>({q,d:['Easy 🟢','Medium 🟡','Hard 🔴'][i]})));turn=0;sync();level()}}
+function level(){const t=teams[turn%teams.length];
+m.innerHTML=`<div class="card" id="board"></div><div class="card"><b></b> ⭐ <span id="p">${t.p}</span> · Puzzle ${turn+1}/${qs.length}</div><div id="box"></div><div id="msg"></div>`;
+$('#m b').textContent=t.n;board();
+const me=lv={done:false,asked:false},box=$('#box');
+const fail=txt=>{me.done=true;$('#msg').innerHTML=`<p>${txt}</p><button class="go">Try again</button>`;$('#msg button').onclick=()=>{const a=me.asked;level();lv.asked=a}};
+const win=()=>{if(me.won)return;me.won=me.done=true;const go=()=>{t.p+=50;$('#p').textContent=t.p;sync();$('#msg').innerHTML='<p>🎉 Puzzle solved! +50</p><button class="go">Next</button>';$('#msg button').onclick=()=>{turn++;turn<qs.length?level():end()}};me.asked?go():ask(go)};
+box.addEventListener('click',()=>setTimeout(()=>{if(lv===me&&!me.asked&&!me.done)ask()},1200));
+PUZ[turn%PUZ.length](box,win,me,fail)}
+const el=(tag,txt,p,fn)=>{const e=document.createElement(tag);e.textContent=txt;if(fn)e.onclick=fn;p.append(e);return e};
+const grid=(box,title,cols)=>{box.innerHTML=`<p>${title}</p><div style="display:grid;direction:ltr;gap:6px;grid-template-columns:repeat(${cols},1fr)"></div>`;return box.lastChild};
+const big=(g,txt,fn)=>{const b=el('button',txt,g,fn);b.style.cssText='font-size:30px;height:72px;margin:0;padding:0';return b};
+function memory(box,win){const g=grid(box,'🧠 Find all the matching pairs',4);let open=[],n=0;
+mix([...'🦴🦵👣🧠🦶💪'].slice(0,4).flatMap(x=>[x,x])).forEach(v=>{const b=big(g,'❓',()=>{if(open.length>1||b.textContent!='❓')return;b.textContent=v;open.push(b);if(open.length<2)return;
+if(open[0].textContent==v){open=[];if(++n==4)win()}else setTimeout(()=>{open.forEach(c=>c.textContent='❓');open=[]},700)})})}
+function simon(box,win){const g=grid(box,'👀 Remember the color order and repeat it',2),seq=[0,1,2,3].map(()=>Math.random()*4|0);let at=0,busy=true;
+const bs=['#e8453c','#2fbf71','#35b6ff','#ffcc33'].map((c,i)=>{const b=big(g,'',e=>{if(busy){e.stopPropagation();return}flash(i);if(seq[at]!=i)return play();if(++at==4){busy=true;win()}});b.style.background=c;b.style.opacity=.45;return b});
+const flash=i=>{bs[i].style.opacity=1;setTimeout(()=>bs[i].style.opacity=.45,350)};
+const play=()=>{busy=true;at=0;seq.forEach((v,k)=>setTimeout(()=>flash(v),700+k*600));setTimeout(()=>busy=false,3100)};play()}
+function balloons(box,win,me){const g=grid(box,'🎈 Pop all 6 balloons and avoid the bombs 💣',3);let n=0;
+mix([...'🎈🎈🎈🎈🎈🎈💣💣💣']).forEach(v=>{const b=big(g,v,()=>{if(me.done||b.disabled)return;
+if(v=='💣'){b.textContent='💥';setTimeout(()=>b.textContent=v,600);return}b.textContent='✨';b.disabled=true;if(++n==6)win()})})}
+const asking=()=>$('#q').style.display=='block';
+function frogs(box,win,me){const g=grid(box,'🐸 Catch the frog 6 times',3),head=el('h2','0 / 6',box);let at=-1,n=0;
+const bs=[...Array(9)].map((_,i)=>big(g,'🪷',()=>{if(me.done||i!=at)return;at=-1;bs[i].textContent='✨';head.textContent=++n+' / 6';if(n==6)win()}));
+const hop=()=>{if(!head.isConnected||me.done)return;if(!asking()){bs.forEach(b=>b.textContent='🪷');at=(at+1+Math.random()*8|0)%9;bs[at].textContent='🐸'}setTimeout(hop,950)};hop()}
+function cups(box,win,me){const g=grid(box,'🥤 Watch the gem, then pick the right cup',3),msg=el('h2','',box);let gem=1,busy=true;
+const bs=[0,1,2].map(i=>big(g,'🥤',e=>{if(busy||me.done){e.stopPropagation();return}busy=true;bs[gem].textContent='💎';if(i==gem){msg.textContent='Got it!';win()}else{msg.textContent='Oops, watch again';setTimeout(start,900)}}));
+const start=()=>{if(!msg.isConnected||me.done)return;if(asking())return setTimeout(start,500);busy=true;msg.textContent='👀';bs.forEach((b,i)=>b.textContent=i==gem?'💎':'🥤');let k=0;
+const swap=()=>{const [i,j]=mix([0,1,2]),d=bs[j].offsetLeft-bs[i].offsetLeft;[[i,d],[j,-d]].forEach(([c,x])=>bs[c].animate([{transform:'none'},{transform:`translateX(${x}px)`}],380));
+setTimeout(()=>{if(gem==i)gem=j;else if(gem==j)gem=i;if(++k<5)swap();else{busy=false;msg.textContent='Where is it?'}},420)};
+setTimeout(()=>{bs.forEach(b=>b.textContent='🥤');swap()},900)};start()}
+function odd(box,win,me){const g=grid(box,'🔍 Find the different one (3 rounds)',4);let r=0;
+const round=()=>{g.textContent='';const [a,b]=mix([['😀','😃'],['🐶','🐺'],['🍎','🍅'],['🌕','🌝'],['🐱','🐯']])[0],k=Math.random()*16|0;
+for(let i=0;i<16;i++)big(g,i==k?b:a,()=>{if(me.done||i!=k)return;++r<3?round():win()})};round()}
+function timing(box,win,me){box.innerHTML='<p>🎯 Tap STOP when the rocket is in the green zone (3 times)</p><div style="position:relative;direction:ltr;height:56px;background:var(--card);border-radius:14px;overflow:hidden"><i style="position:absolute;left:35%;width:30%;height:100%;background:#2fbf7188"></i><span style="position:absolute;font-size:34px;top:6px">🚀</span></div>';
+const ship=box.querySelector('span'),head=el('h2','0 / 3',box);let x=0,n=0,t0=performance.now();
+el('button','STOP',box,()=>{if(me.done)return;if(x>.33&&x<.67){head.textContent=++n+' / 3';if(n==3)win()}else head.textContent=n+' / 3 · Almost!'}).className='go';
+(function move(t){if(!ship.isConnected||me.done)return;x=Math.abs(((t-t0)/1300)%2-1)||0;ship.style.left=`calc(${x*100}% - ${x*40}px)`;requestAnimationFrame(move)})(t0)}
+function cave(box,win,me,fail){box.innerHTML='<p>Cool the lava with water, then take the gems</p><canvas width="360" height="432" style="width:100%;border-radius:18px"></canvas>';
+const flip=Math.random()<.5,W=60,H=72,S=6;
+const c=$('canvas'),x=c.getContext('2d'),g=new Uint8Array(W*H),X=a=>flip?W-1-a:a;
+const fill=(x0,x1,y0,y1,v)=>{for(let y=y0;y<=y1;y++)for(let a=x0;a<=x1;a++)g[y*W+X(a)]=v};
+fill(0,2,0,71,1);fill(57,59,0,71,1);fill(0,59,68,71,1);fill(29,30,0,44,1);
+fill(5,26,12,25,2);fill(36,51,15,25,4);fill(3,28,58,67,3);
+const pins=[{k:'w',x:3,y:26,w:26,h:2},{k:'g',x:31,y:26,w:26,h:2},{k:'gate',x:29,y:45,w:2,h:23}];
+pins.forEach(p=>{fill(p.x,p.x+p.w-1,p.y,p.y+p.h-1,1);p.o=0});
+me.hot=true;let mood=0,frame=0;
+const later=(f,ms)=>setTimeout(()=>{if(lv===me&&c.isConnected)f()},ms);
+c.onclick=e=>{if(me.done)return;const r=c.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;
+const p=pins.find(p=>{const l=flip?W-p.x-p.w:p.x;return !p.o&&px>=l-4&&px<=l+p.w+4&&py>=p.y-4&&py<=p.y+p.h+4});if(!p)return;
+p.o=1;fill(p.x,p.x+p.w-1,p.y,p.y+p.h-1,0);
+if(p.k=='g'){me.done=true;later(()=>me.hot?fail('The lava is still hot! 🔥'):win(),1800)}
+else if(p.k=='gate'&&me.hot){me.done=true;later(()=>fail('The lava reached the hero! 🌋'),900)}
+};
+const move=(i,j)=>{g[j]=g[i];g[i]=0};
+function step(){for(let y=H-2;y>=0;y--)for(let n=0;n<W;n++){const a=frame%2?n:W-1-n,i=y*W+a,v=g[i];if(v<2||v>4)continue;const d=Math.random()<.5?-1:1;
+if(!g[i+W])move(i,i+W);else if(!g[i+W+d])move(i,i+W+d);else if(!g[i+W-d])move(i,i+W-d);else if(v<4&&!g[i+d])move(i,i+d);else if(v<4&&!g[i-d])move(i,i-d);
+if(v==2&&me.hot&&[g[i+W],g[i+1],g[i-1]].includes(3)){me.hot=false;g.forEach((q,k)=>{if(q==3)g[k]=5})}}}
+function draw(){const bg=x.createLinearGradient(0,0,0,432);bg.addColorStop(0,'#3b2a5c');bg.addColorStop(1,'#140d26');x.fillStyle=bg;x.fillRect(0,0,360,432);
+const col={2:['#35b6ff','#7fd4ff'],3:['#ff5a1f','#ffb020'],5:['#6b6472','#857d8c']};
+const pinAt=(a,y)=>pins.some(p=>!p.o&&y>=p.y&&y<p.y+p.h&&X(a)>=p.x&&X(a)<p.x+p.w);
+for(let i=0;i<g.length;i++){const v=g[i],a=i%W,y=i/W|0,px=a*S,py=y*S;if(!v)continue;
+if(v==1){if(pinAt(a,y))continue;x.fillStyle=(a/3+y/3&1)?'#8b5e3c':'#7a5033';x.fillRect(px,py,S,S)}
+else if(v==4){x.fillStyle=['#4dffc3','#ff6bd6','#ffe14d'][(a+y)%3];x.beginPath();x.moveTo(px+3,py-1);x.lineTo(px+7,py+3);x.lineTo(px+3,py+7);x.lineTo(px-1,py+3);x.fill()}
+else{x.fillStyle=col[v][(a*7+y*3+(v<5?frame>>3:0))%5?0:1];x.beginPath();x.arc(px+3,py+3,4.3,0,7);x.fill()}}
+pins.forEach(p=>{if(p.o>0&&p.o<30)p.o++;if(p.o>=30)return;const l=(flip?W-p.x-p.w:p.x)*S,w=p.w*S,h=p.h*S,off=p.o*14;x.save();
+if(p.h>p.w)x.translate(0,-off);else x.translate((l<180?-1:1)*off,0);
+x.fillStyle='#ffcc33';x.strokeStyle='#8a5a00';x.lineWidth=2;x.beginPath();x.roundRect(l,p.y*S,w,h,6);x.fill();x.stroke();
+const cx=p.h>p.w?l+6:(l<180?l+4:l+w-4),cy=p.h>p.w?p.y*S:p.y*S+6;x.lineWidth=5;x.strokeStyle='#ffcc33';x.beginPath();x.arc(cx,cy,11,0,7);x.stroke();x.restore()});
+const hx=(X(44)+.5)*S,hy=408-(mood>0?Math.abs(Math.sin(frame/8))*14:0),dot=(a,b,r,f)=>{x.fillStyle=f;x.beginPath();x.arc(a,b,r,0,7);x.fill()};
+x.fillStyle='#2fbf71';x.beginPath();x.roundRect(hx-13,hy-20,26,28,10);x.fill();dot(hx,hy-34,17,'#ffd2a6');
+x.fillStyle='#e8453c';x.beginPath();x.arc(hx,hy-39,18,Math.PI,0);x.fill();dot(hx-6,hy-33,3,'#222');dot(hx+6,hy-33,3,'#222');
+x.strokeStyle='#222';x.lineWidth=2;x.beginPath();if(mood<0)x.arc(hx,hy-22,5,Math.PI,0);else x.arc(hx,hy-28,6,0,Math.PI);x.stroke()}
+(function loop(){if(!c.isConnected)return;frame++;step();draw();requestAnimationFrame(loop)})()}
+const PUZ=[cave,memory,balloons,frogs,simon,cups,odd,timing];
+function ask(then){lv.asked=true;const o=$('#q');o.innerHTML='<div class="card"><h2>✋ Question time!</h2><p>Lift your finger…</p></div>';o.style.display='block';setTimeout(()=>showQ(then),1500)}
+function showQ(then){const {q,d}=qs[turn],t=teams[turn%teams.length],o=$('#q');let s=20;const end_=Date.now()+20600;
+o.innerHTML=`<div class="card"><div></div><div id="t">⏱ 20</div><h3 dir="ltr"></h3><div id="o" dir="ltr"></div><div id="f"></div></div>`;
+o.querySelector('.card>div').textContent=`Question for ${t.n} · ${d}`;o.querySelector('h3').textContent=q[0];o.style.display='block';
+const done=btn=>{clearInterval(timer);t.a++;const ok=btn&&btn.textContent==q[1],pts=ok?100+s*10:0;if(ok){t.c++;t.p+=pts;btn.className='ok'}else if(btn)btn.className='no';
+o.querySelectorAll('#o button').forEach(x=>{x.disabled=true;if(x.textContent==q[1])x.className='ok'});$('#p').textContent=t.p;
+$('#f').innerHTML=`<p>${ok?`Correct! 🎉 +${pts} (${s*10} time bonus)`:btn?'Wrong. The right answer is in green':'Time’s up ⌛'}</p><button class="go">Back to the game</button>`;
+$('#f button').onclick=()=>{o.style.display='none';sync();then&&then()}};
+const ob=o.querySelector('#o');ob.style.pointerEvents='none';ob.style.opacity=.5;setTimeout(()=>{ob.style.pointerEvents='';ob.style.opacity=1},600);
+mix(q.slice(1)).forEach(a=>{const b=document.createElement('button');b.textContent=a;b.onclick=()=>done(b);$('#o').append(b)});
+timer=setInterval(()=>{s=Math.min(20,Math.max(0,Math.ceil((end_-Date.now())/1000)));$('#t').textContent='⏱ '+s;if(!s)done()},200)}
+function ranks(){const r=[...list()].sort((a,b)=>b.p-a.p),box=$('#r');box.textContent='';el('p',`👥 Teams: ${r.length}`,box);
+r.forEach(t=>{const k=r.findIndex(x=>x.p==t.p);el('div',`${['🥇','🥈','🥉'][k]||k+1} ${t.n}: ${t.p} points (${t.c}/${t.a} correct)`,box).className='card'})}
+function end(){m.innerHTML='<h1>🏆 Final ranking</h1><div id="r"></div><button class="go">Play again</button>';ranks();m.querySelector('button').onclick=setup}
+setup();
+</script></body></html>
